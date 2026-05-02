@@ -1,0 +1,261 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String     @id @default(uuid())
+  type          UserRole
+  firstName     String
+  lastName      String
+  email         String     @unique
+  password      String
+  gender        Gender
+  phoneNumber   String
+  profileImage  String?
+  dateOfBirth   DateTime
+  emailVerified Boolean    @default(false)
+  isActive      Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  lastSeen      DateTime?  @default(now())
+  status        UserStatus @default(OFFLINE) // ✅ إضافة حالة المستخدم
+
+  doctorInfo     DoctorInfo?        @relation(fields: [doctorInfoId], references: [id])
+  patientInfo    patientInfo?       @relation(fields: [patientInfoId], references: [id])
+  doctorInfoId   String?            @unique()
+  patientInfoId  String?            @unique()
+  notifications  UserNotification[]
+  otps           OTP[]
+  chatsAsDoctor  Chat[]             @relation("DoctorChats") // كم دكتور
+  chatsAsPatient Chat[]             @relation("PatientChats") // كمريض
+
+  @@map("users")
+}
+
+model Chat {
+  id            String     @id @default(uuid())
+  chatRoomId    String     @unique
+  status        ChatStatus @default(ACTIVE) // ACTIVE, ENDED, CANCELLED
+  startedAt     DateTime   @default(now())
+  endedAt       DateTime?
+  lastMessageAt DateTime   @updatedAt
+  messages      Message[]
+  // ✅ إضافة طرفي المحادثة
+  doctorId      String
+  patientId     String
+  // ✅ علاقات مع User
+  doctor        User       @relation("DoctorChats", fields: [doctorId], references: [id])
+  patient       User       @relation("PatientChats", fields: [patientId], references: [id])
+
+  @@index([doctorId])
+  @@index([patientId])
+  @@index([status])
+  @@map("chats")
+}
+
+model Message {
+  id         String     @id @default(uuid())
+  chatId     String
+  chat       Chat       @relation(fields: [chatId], references: [id])
+  senderId   String
+  senderType SenderType // DOCTOR or PATIENT
+  message    String     @db.Text
+  isRead     Boolean    @default(false)
+  readAt     DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([chatId])
+  @@index([senderId])
+  @@index([createdAt])
+  @@map("messages")
+}
+
+model OTP {
+  id        String   @id @default(cuid())
+  code      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      OTPType
+  expiresAt DateTime
+  isUsed    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, type])
+}
+
+model UserNotification {
+  id        String             @id @default(uuid())
+  type      NotificationType   @default(IN_APP)
+  title     String?
+  message   String?
+  data      Json?
+  status    NotificationStatus @default(UNREAD)
+  isRead    Boolean            @default(false)
+  createdAt DateTime           @default(now())
+  readAt    DateTime?
+  sentAt    DateTime?
+  user      User?              @relation(fields: [userId], references: [id])
+  userId    String?
+
+  @@map("user_notification")
+}
+
+model patientInfo {
+  id              String            @id @default(uuid())
+  bloodType       BloodType
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  patientDiseases PatientDiseases[]
+  user            User?
+
+  @@map("patient_info")
+}
+
+model DoctorInfo {
+  id                String              @id @default(uuid())
+  specialization    String
+  consultationFee   Float?
+  yearsOfExperience Int
+  bio               String?
+  verificationId    String?             @unique
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  user              User?
+  verification      DoctorVerification? @relation(fields: [verificationId], references: [id])
+
+  @@map("Doctor_info")
+}
+
+model DoctorVerification {
+  id                 String             @id @default(uuid())
+  status             VerificationStatus @default(PENDING)
+  rejectionReason    String?
+  identityDocumentId String             @unique
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  identityDocument   IdentityDocument   @relation(fields: [identityDocumentId], references: [id])
+  doctorInfo         DoctorInfo?
+  certificateImages  String[]
+
+  @@map("Doctor_Verification")
+}
+
+model IdentityDocument {
+  id             String               @id @default(uuid())
+  documentType   IdentityDocumentType
+  documentImage  String
+  documentNumber String
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  verification   DoctorVerification?
+
+  @@map("identity_documents")
+}
+
+model PatientDiseases {
+  id            String      @id @default(uuid())
+  patientInfoId String
+  diseaseId     String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  diseases      Constant    @relation(fields: [diseaseId], references: [id])
+  patient       patientInfo @relation(fields: [patientInfoId], references: [id])
+
+  @@unique([diseaseId, patientInfoId])
+}
+
+model Constant {
+  id              String            @id @default(uuid())
+  key             String            @map("key")
+  value           String            @map("value")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  patientDiseases PatientDiseases[]
+
+  @@unique([key, value])
+  @@map("constants")
+}
+
+model SpecializationDiseaseMap {
+  id             String   @id @default(uuid())
+  Specialization String   @unique
+  diseases       String[] @unique
+
+  @@map("specialization_disease_map")
+}
+
+enum UserRole {
+  ADMIN
+  PATIENT
+  DOCTOR
+}
+
+enum Gender {
+  male
+  female
+}
+
+enum IdentityDocumentType {
+  passport
+  national_id
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum BloodType {
+  A_POSITIVE  @map("A+")
+  A_NEGATIVE  @map("A-")
+  B_POSITIVE  @map("B+")
+  B_NEGATIVE  @map("B-")
+  AB_POSITIVE @map("AB+")
+  AB_NEGATIVE @map("AB-")
+  O_POSITIVE  @map("O+")
+  O_NEGATIVE  @map("O-")
+}
+
+enum NotificationType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+}
+
+enum NotificationStatus {
+  UNREAD
+  READ
+  ARCHIVED
+  DELETED
+}
+
+enum OTPType {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+  CHANGE_EMAIL
+  TWO_FACTOR
+}
+
+enum ChatStatus {
+  ACTIVE // محادثة نشطة
+  ENDED // انتهت بشكل طبيعي
+  CANCELLED // ألغيت
+}
+
+enum SenderType {
+  DOCTOR
+  PATIENT
+}
+
+enum UserStatus {
+  ONLINE
+  OFFLINE
+  BUSY
+}

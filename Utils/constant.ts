@@ -1,0 +1,35 @@
+export const specializationToDiseasesMap = {
+  Cardiology: [
+    "Hypertension",
+    "Heart Failure",
+    "Coronary Artery Disease",
+    "Atrial Fibrillation",
+  ],
+  Neurology: [
+    "Stroke",
+    "Epilepsy",
+    "Parkinson's Disease",
+    "Multiple Sclerosis",
+    "Dementia",
+    "Alzheimer's Disease",
+  ],
+  "Gastroenterology & Hepatology": [
+    "Ulcerative Colitis",
+    "Crohn's Disease",
+    "Liver Cirrhosis",
+  ],
+  "Endocrinology & Diabetes": ["Type 1 Diabetes", "Type 2 Diabetes"],
+  Pulmonology: ["Asthma", "COPD", "Pulmonary Fibrosis", "Cystic Fibrosis"],
+  Dermatology: ["Rheumatoid Arthritis", "Lupus"],
+  "Orthopedic Surgery": ["Osteoporosis"],
+  Neurosurgery: ["Stroke"],
+  "Cardiothoracic Surgery": ["Coronary Artery Disease"],
+  Urology: ["Chronic Kidney Disease"],
+  Pediatrics: [
+    "Sickle Cell Anemia",
+    "Cystic Fibrosis",
+    "Asthma",
+    "Type 1 Diabetes",
+  ],
+  Geriatrics: ["Dementia", "Alzheimer's Disease", "Osteoporosis"],
+};
