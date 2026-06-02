@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import { config } from "dotenv";
 import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import { sendPushNotification } from "../services/firebaseService";
 import { generateOtp, sendEmail } from "../Utils/email";
 import { prisma } from "../Utils/prisma";
 import { getAssetsUrl, handleError, handleStatus } from "../Utils/utils";
@@ -146,6 +147,25 @@ export const newUser = async (req: Request, res: Response) => {
           notifications: true,
         },
       });
+      const admin = await prisma.user.findFirst({ where: { type: "ADMIN" } });
+      if (admin) {
+        await sendPushNotification(
+          admin?.id!,
+          "New doctor needs review",
+          `${firstName} ${lastName} He registered and needs to verify his documents.
+`,
+          { clickAction: "/admin/verification" },
+        );
+        await prisma.userNotification.create({
+          data: {
+            title: "New doctor needs review",
+            message: `${firstName} ${lastName} He registered and needs to verify his documents.
+
+`,
+            userId: admin.id,
+          },
+        });
+      }
 
       await prisma.oTP.create({
         data: {

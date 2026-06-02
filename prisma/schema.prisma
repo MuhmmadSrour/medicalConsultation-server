@@ -25,14 +25,15 @@ model User {
   lastSeen      DateTime?  @default(now())
   status        UserStatus @default(OFFLINE) // ✅ إضافة حالة المستخدم
 
-  doctorInfo     DoctorInfo?        @relation(fields: [doctorInfoId], references: [id])
-  patientInfo    patientInfo?       @relation(fields: [patientInfoId], references: [id])
-  doctorInfoId   String?            @unique()
-  patientInfoId  String?            @unique()
-  notifications  UserNotification[]
-  otps           OTP[]
-  chatsAsDoctor  Chat[]             @relation("DoctorChats") // كم دكتور
-  chatsAsPatient Chat[]             @relation("PatientChats") // كمريض
+  doctorInfo         DoctorInfo?         @relation(fields: [doctorInfoId], references: [id])
+  patientInfo        patientInfo?        @relation(fields: [patientInfoId], references: [id])
+  doctorInfoId       String?             @unique()
+  patientInfoId      String?             @unique()
+  notifications      UserNotification[]
+  otps               OTP[]
+  chatsAsDoctor      Chat[]              @relation("DoctorChats") // كم دكتور
+  chatsAsPatient     Chat[]              @relation("PatientChats") // كمريض
+  notificationTokens NotificationToken[]
 
   @@map("users")
 }
@@ -103,6 +104,18 @@ model UserNotification {
   userId    String?
 
   @@map("user_notification")
+}
+
+model NotificationToken {
+  id         String     @id @default(uuid())
+  token      String     @unique
+  userId     String
+  deviceType deviceType
+  createdAt  DateTime   @default(now())
+  lastUsed   DateTime   @updatedAt
+  user       User       @relation(fields: [userId], references: [id])
+
+  @@map("notification_tokens")
 }
 
 model patientInfo {
@@ -258,4 +271,10 @@ enum UserStatus {
   ONLINE
   OFFLINE
   BUSY
+}
+
+enum deviceType {
+  WEB
+  IOS
+  ANDROID
 }
