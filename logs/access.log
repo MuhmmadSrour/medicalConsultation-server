@@ -22183,3 +22183,11 @@ POST /auth/register 201 1423 - 5721.889 ms
 POST /notifications/register 200 58 - 381.647 ms
 GET /constant 304 - - 87.418 ms
 POST /auth/register 500 1913 - 10.911 ms
+POST /auth/register 422 100 - 21.645 ms
+POST /auth/register 422 39 - 3.841 ms
+POST /auth/register 422 43 - 13.464 ms
+POST /auth/register 201 1326 - 4759.295 ms
+GET /constant 304 - - 87.476 ms
+POST /auth/register 201 1429 - 7121.216 ms
+GET /admin/userManagement/verificationRequests?page=1&limit=10 200 3794 - 37.203 ms
+POST /notifications/register 200 58 - 46.106 ms
